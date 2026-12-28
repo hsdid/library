@@ -1,5 +1,5 @@
 package com.example.library.model;
 
-public enum NotificationStatus {
+public enum ReportStatus {
     PENDING, DONE
 }

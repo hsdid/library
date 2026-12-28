@@ -11,30 +11,27 @@ import java.util.UUID;
 @Entity
 @NoArgsConstructor
 @Getter
-public class NewBookNotification {
+public class DailyBookReport {
     @Id
     private UUID id;
-    @Column(nullable = false, unique = true)
-    private UUID bookId;
-    private UUID lastUserId;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private NotificationStatus status;
+    private ReportStatus status;
+    @Column(nullable = false)
+    private Instant periodStart;
+    @Column(nullable = false, unique = true)
+    private Instant periodEnd;
     @CreationTimestamp
     private Instant createdAt;
 
-    public NewBookNotification(UUID id, UUID bookId, NotificationStatus status) {
+    public DailyBookReport(UUID id, ReportStatus status, Instant periodStart, Instant periodEnd) {
         this.id = id;
-        this.lastUserId = null;
-        this.bookId = bookId;
         this.status = status;
+        this.periodStart = periodStart;
+        this.periodEnd = periodEnd;
     }
 
     public void markAsDone() {
-        this.status = NotificationStatus.DONE;
-    }
-
-    public void updateLastUserId(UUID userId) {
-        this.lastUserId = userId;
+        this.status = ReportStatus.DONE;
     }
 }

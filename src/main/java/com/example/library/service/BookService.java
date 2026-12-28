@@ -8,7 +8,6 @@ import com.example.library.model.*;
 import com.example.library.repository.AuthorRepository;
 import com.example.library.repository.BookRepository;
 import com.example.library.repository.CategoryRepository;
-import com.example.library.repository.NewBookNotificationRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -25,7 +24,6 @@ public class BookService {
     private final AuthorRepository authorRepository;
     private final CategoryRepository categoryRepository;
     private final BookRepository bookRepository;
-    private final NewBookNotificationRepository notificationRepository;
 
     @CacheEvict(value = "books", allEntries = true)
     @Transactional
@@ -50,15 +48,6 @@ public class BookService {
                         author,
                         numberOfPages
                 ));
-
-        notificationRepository.save(
-                new NewBookNotification(
-                        UUID.randomUUID(),
-                        book.getId(),
-                        NotificationStatus.PENDING
-                )
-        );
-
         return BookResponse.from(book);
     }
 

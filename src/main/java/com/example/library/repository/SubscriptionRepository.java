@@ -1,13 +1,14 @@
 package com.example.library.repository;
 
 import com.example.library.model.Subscription;
+import com.example.library.notification.UserBookRow;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.relational.core.sql.In;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,12 +23,22 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
 
     @Query(""" 
             select distinct s.user.id from Subscription s
-            where (s.author.id =:authorId or s.category.id = :categoryId)
+            join Book b on s.author.id = b.author.id or s.category.id = b.category.id
+            where  b.createdAt >= :from and b.createdAt <:to
             and (:lastUserId is null or s.user.id > :lastUserId)
             order by s.user.id
             limit :limit
             """)
-    List<UUID> findUsersIdsThatSubscribeAuthorOrCategory(UUID authorId, UUID categoryId, UUID lastUserId, int limit);
+    List<UUID> findUserIdsWithNewBooks(Instant from, Instant to, UUID lastUserId, int limit);
+
+    @Query(""" 
+            select distinct new com.example.library.notification.UserBookRow(s.user.id, u.email,b.id, b.title, a.name, c.name)
+            from Subscription s join s.user u, Book b join b.author a join b.category c
+            where u.id in :userIds
+            and  b.createdAt >= :from and b.createdAt <:to
+            and (s.author.id = a.id or s.category.id = c.id)
+            """)
+    List<UserBookRow> findUserBookRows(Instant from, Instant to, List<UUID> userIds);
 
     long deleteByIdAndUserId(UUID subscriptionId, UUID userId);
 
