@@ -8,6 +8,7 @@ import com.example.library.model.User;
 import com.example.library.repository.EmailVerificationTokenRepository;
 import com.example.library.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
+@Slf4j
 @AllArgsConstructor
 @Service
 public class EmailVerificationService {
@@ -42,6 +44,7 @@ public class EmailVerificationService {
                 Instant.now().plus(properties.tokenTtl())
         ));
 
+        log.info("Confirmation link created for user {}", user.getId());
         eventPublisher.publishEvent(new ConfirmationRequestedEvent(user.getEmail(), token));
     }
 
@@ -53,6 +56,7 @@ public class EmailVerificationService {
 
         user.verifyEmail();
         tokenRepository.deleteByUserId(user.getId());
+        log.info("User {} confirmed email", user.getId());
     }
 
     @Transactional

@@ -7,11 +7,11 @@ import org.springframework.kafka.config.TopicBuilder;
 
 @Configuration
 public class KafkaConfig {
-    public static final String NEW_BOOK_NOTIFICATION_TOPIC = "new-book-notification-topic";
+    public static final String DAILY_BOOK_REPORT_TOPIC = "daily-book-report-topic";
 
     @Bean
     NewTopic newBookNotificationTopic() {
-        return TopicBuilder.name(NEW_BOOK_NOTIFICATION_TOPIC).partitions(6).replicas(1).build();
+        return TopicBuilder.name(DAILY_BOOK_REPORT_TOPIC).partitions(6).replicas(1).build();
     }
 
 }

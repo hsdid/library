@@ -7,6 +7,7 @@ import com.example.library.model.Role;
 import com.example.library.model.User;
 import com.example.library.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Locale;
 import java.util.UUID;
 
+@Slf4j
 @AllArgsConstructor
 @Service
 public class UserService {
@@ -38,6 +40,7 @@ public class UserService {
                 Role.USER,
                 false
         ));
+        log.info("User {} registered", user.getId());
         emailVerificationService.sendConfirmation(user);
 
         return UserResponse.from(user);

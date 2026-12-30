@@ -11,6 +11,7 @@ import com.example.library.repository.CategoryRepository;
 import com.example.library.repository.SubscriptionRepository;
 import com.example.library.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+@Slf4j
 @AllArgsConstructor
 @Service
 public class SubscriptionService {
@@ -52,6 +54,9 @@ public class SubscriptionService {
             throw new SubscriptionAlreadyExistsException("Subscription already exists");
         }
 
+        log.info("User {} subscribed, subscription {} (author {}, category {})",
+                userId, subscription.getId(), authorId, categoryId);
+
         return new SubscriptionResponse(subscription.getId(), userId, authorId, categoryId);
     }
 
@@ -60,6 +65,8 @@ public class SubscriptionService {
         if (subscriptionRepository.deleteByIdAndUserId(subscriptionId, userId) == 0) {
             throw new SubscriptionNotFoundException("Subscription not found");
         }
+
+        log.info("User {} cancelled subscription {}", userId, subscriptionId);
     }
 
     @Transactional(readOnly = true)

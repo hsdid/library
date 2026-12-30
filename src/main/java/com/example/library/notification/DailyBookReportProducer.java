@@ -17,32 +17,36 @@ import java.util.concurrent.TimeUnit;
 @Service
 @AllArgsConstructor
 public class DailyBookReportProducer {
+    private final static int BATCH_SIZE = 1000;
     private final DailyBookReportRepository dailyBookReportRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final KafkaTemplate<String, UserBookReportBatch> kafkaTemplate;
 
     public void run(DailyBookReport dailyBookReport) throws Exception {
 
-        log.info("Starting raport from:" + dailyBookReport.getPeriodStart() + " to: " + dailyBookReport.getPeriodEnd());
+        log.info("Starting report {} for period {} - {}",
+                dailyBookReport.getId(), dailyBookReport.getPeriodStart(), dailyBookReport.getPeriodEnd());
 
         UUID lastUserId = null;
+        int totalUsers = 0;
 
         while (true) {
             List<UUID> usersIds = subscriptionRepository.findUserIdsWithNewBooks(
                     dailyBookReport.getPeriodStart(),
                     dailyBookReport.getPeriodEnd(),
                     lastUserId,
-                    1000
+                    BATCH_SIZE
             );
 
             if (usersIds.isEmpty()) {
                 dailyBookReport.markAsDone();
                 dailyBookReportRepository.save(dailyBookReport);
+                log.info("Report {} finished, users queued: {}", dailyBookReport.getId(), totalUsers);
                 return;
             }
 
             kafkaTemplate.send(
-                    KafkaConfig.NEW_BOOK_NOTIFICATION_TOPIC,
+                    KafkaConfig.DAILY_BOOK_REPORT_TOPIC,
                     new UserBookReportBatch(
                             dailyBookReport.getPeriodStart(),
                             dailyBookReport.getPeriodEnd(),
@@ -50,6 +54,8 @@ public class DailyBookReportProducer {
                     )).get(10, TimeUnit.SECONDS);
 
             lastUserId = usersIds.get(usersIds.size() - 1);
+            totalUsers += usersIds.size();
+            log.info("Report {}: batch of {} users sent to Kafka", dailyBookReport.getId(), usersIds.size());
         }
     }
 }

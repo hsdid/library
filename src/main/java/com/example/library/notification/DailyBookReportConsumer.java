@@ -22,8 +22,9 @@ public class DailyBookReportConsumer {
     private final EmailVerificationProperties properties;
     private final SubscriptionRepository subscriptionRepository;
 
-    @KafkaListener(topics = KafkaConfig.NEW_BOOK_NOTIFICATION_TOPIC, groupId = "new-book-notification", concurrency = "5")
+    @KafkaListener(topics = KafkaConfig.DAILY_BOOK_REPORT_TOPIC, groupId = "daily-book-report", concurrency = "5")
     void listen(UserBookReportBatch batch) {
+        log.info("Received batch of {} users", batch.userIds().size());
 
         List<UserBookRow> userBookRows = subscriptionRepository.findUserBookRows(batch.from(), batch.to(), batch.userIds());
 
@@ -32,15 +33,19 @@ public class DailyBookReportConsumer {
                         UserBookRow::email
                 ));
 
-
+        int sent = 0;
+        int failed = 0;
         for (Map.Entry<String, List<UserBookRow>> userBooks : booksByUser.entrySet()) {
             try {
                 mailSender.send(createMessage(userBooks.getKey(), userBooks.getValue()));
+                sent++;
             } catch (Exception e) {
-                log.error("Email does not send raport for" + userBooks.getKey() + " " + e);
+                failed++;
+                log.error("Failed to send report to user {}", userBooks.getValue().get(0).userId(), e);
             }
-
         }
+
+        log.info("Batch finished, emails sent: {}, failed: {}", sent, failed);
     }
 
     private SimpleMailMessage createMessage(String email, List<UserBookRow> userBooks) {
